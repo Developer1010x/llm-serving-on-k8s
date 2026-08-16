@@ -1,0 +1,22 @@
+# CONTROL. Four replicas requesting a DIVISIBLE resource.
+# Byte-identical to sched-01-gpu.yaml except for the resource name and the labels.
+# Expected: all four schedule. The node has plenty of millicores.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sched-01-cpu
+  labels: { experiment: sched-01, arm: control }
+spec:
+  replicas: 4
+  selector:
+    matchLabels: { experiment: sched-01, arm: control }
+  template:
+    metadata:
+      labels: { experiment: sched-01, arm: control }
+    spec:
+      containers:
+        - name: pause
+          image: registry.k8s.io/pause:3.10
+          resources:
+            requests: { cpu: "1" }
+            limits:   { cpu: "1" }

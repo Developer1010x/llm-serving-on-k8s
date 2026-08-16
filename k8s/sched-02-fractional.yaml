@@ -1,0 +1,15 @@
+# INVALID ON PURPOSE — reflex fix #1: "just request half a GPU".
+# Extended resources must be integer quantities. The API server rejects this at admission.
+# The rejection text is captured verbatim to a golden file; it is never typed from memory.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: sched-02-fractional
+  labels: { experiment: sched-02, arm: fractional }
+spec:
+  containers:
+    - name: pause
+      image: registry.k8s.io/pause:3.10
+      resources:
+        requests: { nvidia.com/gpu: "0.5" }
+        limits:   { nvidia.com/gpu: "0.5" }
