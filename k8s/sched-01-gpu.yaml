@@ -1,0 +1,25 @@
+# TREATMENT. Four replicas requesting an INDIVISIBLE extended resource, against 1 advertised GPU.
+# Expected: exactly one schedules; three pend with FailedScheduling and
+# "Insufficient nvidia.com/gpu". The verbatim event text is captured to data/sched-01/.
+#
+# This is the "my GPU pod pends forever with capacity right there" incident, proved rather
+# than asserted.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sched-01-gpu
+  labels: { experiment: sched-01, arm: treatment }
+spec:
+  replicas: 4
+  selector:
+    matchLabels: { experiment: sched-01, arm: treatment }
+  template:
+    metadata:
+      labels: { experiment: sched-01, arm: treatment }
+    spec:
+      containers:
+        - name: pause
+          image: registry.k8s.io/pause:3.10
+          resources:
+            requests: { nvidia.com/gpu: "1" }
+            limits:   { nvidia.com/gpu: "1" }
