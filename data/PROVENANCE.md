@@ -21,6 +21,27 @@ missing or empty.
 | `model_name` | served model, or `none` | `none` |
 | `model_revision` | commit hash of the model — a tag is not enough, models get re-uploaded | `none` |
 
+## CPU-lane runs (`data/cpu-02/`, `data/cpu-03/`)
+
+Written by `bench/cpu_lane.py` (see `docs/guide-cpu-lane.md`). The required fields are filled in
+honestly for a run with no GPU and no vLLM, rather than left blank:
+
+| Field | CPU-lane value |
+|---|---|
+| `git_sha` | `git describe --always --dirty` of this repo — `-dirty` means the harness had uncommitted changes when it ran |
+| `instance_type` | `laptop-kind: <CPU> (<hardware model>), macOS <version>; Docker VM <CPUs> / <GiB>` |
+| `gpu_model` | `none (CPU lane)` |
+| `driver_version`, `cuda_version` | `none` |
+| `vllm_version` | `n/a — paged-attention-engine <commit>`: the engine commit the image was built from |
+| `k8s_version` | server version reported by the API server, plus the kind version |
+| `model_name`, `model_revision` | the Deployment's `MODEL`, and the Hugging Face snapshot hash baked into the image (read from the pod) |
+
+Extra fields record what a CPU number depends on: engine image ID, `NUM_KV_BLOCKS`, `BLOCK_SIZE`,
+`MAX_NUM_SEQS`, CPU limit, `OMP_NUM_THREADS`, the load shape, the client path (`kubectl
+port-forward`), the host's Low Power Mode setting and load average at the start, and a note that the
+host is a shared laptop. `summary.json` carries a `summary.json.provenance.json` sidecar: the raw
+file's header with `command` set to the `scripts/analyse.py` invocation that produced it.
+
 ## Billed rate
 
 _Not yet recorded. The cost figure is computed from the actual billed hourly rate taken from the

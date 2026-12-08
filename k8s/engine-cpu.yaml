@@ -1,0 +1,77 @@
+# CPU lane — the paged-attention-engine (https://github.com/Developer1010x/paged-attention-engine)
+# on the kind cluster, as the laptop stand-in for vLLM on the GPU node. See docs/guide-cpu-lane.md.
+#
+# Sized for a Docker VM with 4 CPUs and 6 GB of RAM: the kind control plane requests just under
+# one CPU, so the engine gets three, and requests == limits makes it a Guaranteed-QoS pod (it is
+# never the first thing evicted, and its CPU share does not depend on what else happens to run).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: paged-engine
+  labels: { app: paged-engine, lane: cpu }
+spec:
+  replicas: 1
+  # Recreate, not RollingUpdate: the KV pool is sized for the whole VM, so two engines side by
+  # side during a rollout (e.g. `kubectl set env NUM_KV_BLOCKS=...`) would not fit.
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: paged-engine }
+  template:
+    metadata:
+      labels: { app: paged-engine, lane: cpu }
+    spec:
+      # Must exceed DRAIN_TIMEOUT_S below. On SIGTERM the engine stops admitting, /readyz turns
+      # 503 so the Service stops routing to it, and in-flight requests get up to DRAIN_TIMEOUT_S
+      # to finish. If the grace period were shorter, the kubelet's SIGKILL would cut them off.
+      terminationGracePeriodSeconds: 45
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+      containers:
+        - name: engine
+          image: paged-attention-engine:dev
+          # Loaded into the node with `kind load docker-image`; there is no registry to pull from.
+          imagePullPolicy: Never
+          ports:
+            - { name: http, containerPort: 8000 }
+          env:
+            - { name: MODEL, value: openai-community/gpt2 }
+            - { name: NUM_KV_BLOCKS, value: "512" }   # exp-cpu-02 lowers this to force saturation
+            - { name: BLOCK_SIZE, value: "16" }
+            - { name: MAX_NUM_SEQS, value: "32" }
+            - { name: DEVICE, value: cpu }
+            - { name: DRAIN_TIMEOUT_S, value: "30" }
+            # torch sizes its thread pool from the CPUs it can see (the whole VM), not from the
+            # cgroup limit. Without this it runs more threads than it has quota for and is throttled.
+            - { name: OMP_NUM_THREADS, value: "3" }
+          resources:
+            requests: { cpu: "3", memory: 3Gi }
+            limits:   { cpu: "3", memory: 3Gi }
+          # Liveness answers "is the process wedged?" — 200 as soon as HTTP is up, even while the
+          # weights load, so a slow load is never mistaken for a hang and restarted in a loop.
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          # Readiness answers "should the Service send it traffic?" — 503 while loading and while
+          # draining after SIGTERM, so the pod leaves the endpoints before it stops serving.
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 2
+            timeoutSeconds: 2
+            failureThreshold: 1
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: paged-engine
+  labels: { app: paged-engine, lane: cpu }
+spec:
+  selector: { app: paged-engine }
+  ports:
+    - { name: http, port: 8000, targetPort: http }

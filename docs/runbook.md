@@ -3,8 +3,10 @@
 Rented GPU time is the one resource here that cannot be recovered. This file exists so that no
 billed minute is ever spent reading documentation or debugging shell.
 
-**Precondition, enforced by the Makefile:** `make dry-run` passes. Every GPU script has already
-run end to end against a CPU stub.
+**Precondition, enforced by the Makefile:** `make dry-run` passes. The bench harness (driver,
+metrics scraper, analysis, `make numbers`) has already run end to end against the CPU engine on kind
+and against a replay of that run — see `docs/guide-cpu-lane.md`. Not covered by it: GPU-01 (no script
+yet) and the vLLM metric names, which are still unconfirmed (see below).
 
 ## Before `make gpu-up`
 

@@ -27,6 +27,31 @@ It is **not** a device plugin. Specifically it never runs the plugin's `Allocate
 the k3s GPU node and reports the result as an N-of-M table. Any assertion that does not reproduce
 is named here rather than dropped.
 
+## What the CPU lane does not show
+
+The CPU lane (`make exp-cpu-02`, `make exp-cpu-03`; `docs/guide-cpu-lane.md`) runs the
+[paged-attention-engine](https://github.com/Developer1010x/paged-attention-engine) on kind as a
+stand-in for vLLM on the GPU. It exercises the same questions and the same harness, not the same
+system:
+
+- **CPU is not GPU.** The cost of one decode step, and how it grows with batch size, depend on the
+  hardware, the kernels and the model, so the throughput-versus-concurrency curve and its knee on a
+  GPU will differ from the CPU's. In `CPU-03` the knee was set by `MAX_NUM_SEQS`, a configuration
+  value, before the CPU ran out of headroom; on a GPU a different limit may arrive first. Only the
+  *method* and the *direction* of an effect transfer; no CPU number predicts a GPU number.
+- **GPT-2 small, fp32, reference attention.** A model far smaller than anything the GPU half serves,
+  and an engine whose attention is a readable PyTorch gather rather than a fused kernel.
+- **Laptop noise.** Recorded runs were taken with macOS Low Power Mode on, on a shared machine with
+  other workloads running, inside a Docker VM. Each concurrency level ran once: there are no repeats
+  and no confidence intervals, so small differences between neighbouring levels are not findings.
+- **Client path.** The load arrives through `kubectl port-forward` (host -> API server -> kubelet ->
+  pod), not through a Service from inside the cluster. It adds latency per request and per token.
+- **Closed loop.** The driver sends a new request only when one finishes, so it under-reports the
+  latency an open-loop (arrival-rate) workload would see once the server falls behind
+  (coordinated omission). Fine for locating saturation; not a latency SLO measurement.
+- **Small saturation sweep.** CPU-02 lowers `NUM_KV_BLOCKS` until a handful of sequences fill the
+  cache, so saturation arrives at single-digit concurrency instead of hundreds.
+
 ## Divergences found between the laptop half and real hardware
 
 _None recorded yet — `make exp-validate` has not been run._
