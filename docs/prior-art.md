@@ -6,7 +6,7 @@ and — separately and honestly — what they do better.
 
 _Not yet filled in — it should have been, before the CPU-lane code (Dec 2026) was written. Candidates to evaluate: the NVIDIA GPU
 Operator and its device-plugin subchart; vLLM's own benchmark suite under `benchmarks/`; and
-whichever Kubernetes GPU-scheduling writeups turn up when the question is actually searched.
+whichever Kubernetes GPU-scheduling write-ups turn up when the question is actually searched.
 Do not fill this in from memory — open each one._
 
 ## 1. _name_

@@ -23,8 +23,8 @@ It is **not** a device plugin. Specifically it never runs the plugin's `Allocate
 - a pod that schedules on the laptop would find no GPU inside it
 - plugin registration, `ListAndWatch` health reporting, and device-failure handling are untested
 
-`make exp-validate` replays the same manifests against the real, version-pinned upstream plugin on
-the k3s GPU node and reports the result as an N-of-M table. Any assertion that does not reproduce
+`make exp-validate` (not yet implemented) will replay the same manifests against the real, version-pinned upstream plugin on
+the k3s GPU node and report the result as an N-of-M table. Any assertion that does not reproduce
 is named here rather than dropped.
 
 ## What the CPU lane does not show
